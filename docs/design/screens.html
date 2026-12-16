@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swap Lab: screen design</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --raised: #222222; --ink: #efefef; --muted: #9c9c9c;
+    --grid: #303030; --line: rgba(255,255,255,.12); --series: #338ced; --action: #1b64be;
+    --good: #0aac23; --good-ink: #53c556; --bad: #eb6263; --warn: #fbb315;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --page: #f9f9f9; --surface: #ffffff; --raised: #f2f2f2; --ink: #191919; --muted: #5f5f5f;
+      --grid: #e7e7e7; --line: rgba(11,11,11,.12); --series: #257de0; --action: #1b64be;
+      --good: #0aac23; --good-ink: #006c10; --bad: #cc3334; --warn: #b87a00;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 38px; }
+  button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+  a { color: inherit; }
+  .notice { text-align: center; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 12.5px; }
+  .notice b { color: var(--warn); }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; max-width: 1180px; margin: 0 auto; padding: 16px 20px; }
+  .brand { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  .brand svg { width: 24px; height: 24px; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border-color: transparent; color: var(--muted); }
+  nav button[aria-selected="true"] { background: var(--raised); color: var(--ink); }
+  .spacer { flex: 1; }
+  .pill { border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; font-size: 12.5px; white-space: nowrap; }
+  .pill i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-right: 7px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; }
+  section[hidden] { display: none; }
+  h1 { font-size: 21px; margin: 6px 0 14px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .tile span { display: block; color: var(--muted); font-size: 12.5px; }
+  .tile strong { display: block; font-size: 23px; font-weight: 650; margin-top: 2px; }
+  .tile small { color: var(--muted); }
+  .up { color: var(--good-ink); } .down { color: var(--bad); }
+  .trade { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; margin-bottom: 12px; align-items: start; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .segment { display: flex; gap: 2px; background: var(--raised); border-radius: 9px; padding: 3px; }
+  .segment button { border: 0; background: none; color: var(--muted); padding: 4px 12px; min-height: 30px; }
+  .segment button[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
+  .chart { position: relative; margin-top: 8px; touch-action: pan-y; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tooltip { position: absolute; top: 4px; pointer-events: none; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+  .tooltip b { display: block; font-size: 14px; }
+  details { margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+  .swap label { display: block; color: var(--muted); font-size: 12.5px; margin: 12px 0 4px; }
+  .field { display: flex; align-items: center; gap: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .field input, .field output { flex: 1; min-width: 0; background: none; border: 0; font-size: 22px; font-weight: 600; }
+  .token { font-weight: 600; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; margin: 14px 0; font-size: 13px; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .primary { width: 100%; background: var(--action); border-color: var(--action); color: #fff; font-weight: 650; min-height: 46px; }
+  .message { min-height: 21px; margin: 10px 0 0; font-size: 13px; }
+  .message.bad::before { content: "✕ "; color: var(--bad); }
+  .message.good::before { content: "✓ "; color: var(--good); }
+  .help { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .num { text-align: right; }
+  .side i { font-style: normal; margin-right: 5px; } .side.buy i { color: var(--good); } .side.sell i { color: var(--bad); }
+  .tag { border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11.5px; color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-bottom: 12px; }
+  .step { flex: 1 1 150px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .step b { display: block; } .step span { color: var(--muted); font-size: 12.5px; }
+  ul.checks { list-style: none; padding: 0; margin: 0; }
+  ul.checks li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  @media (max-width: 880px) {
+    .trade, .two { grid-template-columns: minmax(0, 1fr); }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    header { padding: 12px 14px; } main { padding: 0 14px 32px; }
+    nav { order: 3; width: 100%; } .pill { display: none; }
+    .wide { display: none; }
+    th, td { padding: 8px 4px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="notice"><b>Test network · no real value · not audited.</b> Design mock-up with sample data.</div>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--series)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
+    Swap Lab
+  </div>
+  <nav role="tablist" aria-label="Pages">
+    <button role="tab" data-page="trade" aria-selected="true">Trade</button>
+    <button role="tab" data-page="activity" aria-selected="false">Activity and health</button>
+    <button role="tab" data-page="proof" aria-selected="false">How it is built</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="pill"><i></i>Base Sepolia test network</span>
+  <button id="wallet">Connect wallet</button>
+</header>
+
+<main>
+  <section id="trade" aria-label="Trade">
+    <div class="tiles">
+      <div class="card tile"><span>Demo price, 1 DEMO</span><strong id="price"></strong><small>DUSD, from this pool only</small></div>
+      <div class="card tile"><span>Change, selected range</span><strong id="change"></strong><small id="rangeName"></small></div>
+      <div class="card tile"><span>Volume, selected range</span><strong id="volume"></strong><small>DUSD</small></div>
+      <div class="card tile"><span>Pool size</span><strong id="pool"></strong><small>DUSD value</small></div>
+    </div>
+
+    <div class="trade">
+      <div class="card">
+        <div class="row">
+          <h2 style="margin:0">DEMO price in DUSD</h2>
+          <div class="segment" role="group" aria-label="Chart range">
+            <button data-range="1H" aria-pressed="false">1H</button>
+            <button data-range="24H" aria-pressed="true">24H</button>
+            <button data-range="7D" aria-pressed="false">7D</button>
+          </div>
+        </div>
+        <div class="chart" id="chart" tabindex="0" role="img" aria-label="Price and volume chart. Use left and right arrow keys to read values.">
+          <svg id="plot"></svg>
+          <div class="tooltip" id="tip" hidden></div>
+        </div>
+        <details><summary>Show the chart as a table</summary><div class="scroll" id="dataTable"></div></details>
+      </div>
+
+      <div class="card swap">
+        <div class="row">
+          <h2 style="margin:0">Trade</h2>
+          <div class="segment" role="group" aria-label="Direction">
+            <button data-side="buy" aria-pressed="true">Buy DEMO</button>
+            <button data-side="sell" aria-pressed="false">Sell DEMO</button>
+          </div>
+        </div>
+        <label for="pay">You pay <span id="balance"></span></label>
+        <div class="field"><input id="pay" inputmode="decimal" value="250" autocomplete="off"><span class="token" id="payToken">DUSD</span></div>
+        <label for="receive">You receive, estimated</label>
+        <div class="field"><output id="receive" for="pay"></output><span class="token" id="getToken">DEMO</span></div>
+        <dl>
+          <dt>Price impact</dt><dd id="impact"></dd>
+          <dt>Pool fee, 0.3%</dt><dd id="fee"></dd>
+          <dt>Minimum received, 0.5% slippage</dt><dd id="minimum"></dd>
+          <dt>Largest trade allowed, 2% of pool</dt><dd id="limit"></dd>
+          <dt>Expires if not confirmed in</dt><dd>10 minutes</dd>
+        </dl>
+        <button class="primary" id="action">Connect wallet</button>
+        <p class="message" id="message" role="status" aria-live="polite"></p>
+        <p class="help">No test funds? A free gas faucet link and a one-click token claim appear here.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent trades</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Time</th><th>Side</th><th class="num">DEMO</th><th class="num">Price</th><th>Trader</th><th class="wide">Transaction</th></tr></thead>
+        <tbody id="trades"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="activity" aria-label="Activity and health" hidden>
+    <h1>Activity and health</h1>
+    <div class="tiles">
+      <div class="card tile"><span>Chain reader</span><strong class="up">✓ Healthy</strong><small>read 3 s ago</small></div>
+      <div class="card tile"><span>Last block read</span><strong>18,402,551</strong><small>0 blocks behind</small></div>
+      <div class="card tile"><span>Trading</span><strong>Open</strong><small>pause switch off</small></div>
+      <div class="card tile"><span>Trades today</span><strong>42</strong><small>39 by the demo bot</small></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h2>Safety limits in the contract</h2>
+        <ul class="checks">
+          <li><span>Largest trade</span><b>2% of the pool</b></li>
+          <li><span>Minimum output</span><b>Required</b></li>
+          <li><span>Time limit</span><b>Required</b></li>
+          <li><span>Test token claim</span><b>Once a day per wallet</b></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Alerts</h2>
+        <ul class="checks">
+          <li><span>Today 09:14, reader 40 s behind</span><span class="tag">Recovered</span></li>
+          <li><span>Yesterday 18:02, network address not answering</span><span class="tag">Recovered</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Every contract event</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Time</th><th>Event</th><th>Detail</th><th class="wide">Transaction</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="proof" aria-label="How it is built" hidden>
+    <h1>How it is built</h1>
+    <div class="flow">
+      <div class="step"><b>1. Your wallet</b><span>Signs the trade</span></div>
+      <div class="step"><b>2. Pool contract</b><span>Checks limits and swaps</span></div>
+      <div class="step"><b>3. Chain reader</b><span>Collects every event</span></div>
+      <div class="step"><b>4. Database</b><span>Keeps history</span></div>
+      <div class="step"><b>5. These pages</b><span>Update live</span></div>
+    </div>
+    <div class="card">
+      <h2>Proof you can check</h2>
+      <ul class="checks">
+        <li><span>Contract tests</span><span class="tag">Number shown after the build</span></li>
+        <li><span>Random-input tests</span><span class="tag">Result shown after the build</span></li>
+        <li><span>Verified contract source</span><span class="tag">Link added after deployment</span></li>
+        <li><span>Application source code</span><span class="tag">Link added after publication</span></li>
+        <li><span>Security audit</span><span class="tag">Not audited</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const FEE = 0.003, SLIPPAGE = 0.005, MAX_SHARE = 0.02, CLAIM = { DUSD: 10000, DEMO: 500 };
+const state = { side: "buy", range: "24H", demo: 100000, dusd: 204310, connected: false, balance: null, busy: false, hover: null };
+
+// Sample data: the same numbers on every load.
+function random(seed) {
+  return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const RANGES = { "1H": { points: 60, stepMin: 1, swing: .0022, seed: 7, name: "last hour" },
+                 "24H": { points: 96, stepMin: 15, swing: .0058, seed: 11, name: "last 24 hours" },
+                 "7D": { points: 84, stepMin: 120, swing: .0105, seed: 29, name: "last 7 days" } };
+const NOW = Date.UTC(2026, 10, 29, 15, 0);
+const series = Object.fromEntries(Object.entries(RANGES).map(([key, r]) => {
+  const next = random(r.seed);
+  let price = state.dusd / state.demo;
+  const rows = [];
+  for (let i = r.points - 1; i >= 0; i--) {
+    rows.unshift({ t: NOW - (r.points - 1 - i) * r.stepMin * 60000, price, volume: 40 + next() ** 2 * 900 * Math.sqrt(r.stepMin) });
+    price *= 1 - (next() - .47) * r.swing * 2;
+  }
+  return [key, rows];
+}));
+const timeLabel = (t) => {
+  const d = new Date(t), clock = d.toISOString().slice(11, 16);
+  return state.range === "7D" ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : clock;
+};
+
+function drawChart() {
+  const rows = series[state.range], box = $("chart"), W = box.clientWidth, priceH = 230, volH = 56, gap = 22, right = 52;
+  const H = priceH + gap + volH + 22, plotW = W - right;
+  const lo = Math.min(...rows.map((r) => r.price)), hi = Math.max(...rows.map((r) => r.price)), pad = (hi - lo) * .12 || .01;
+  const min = lo - pad, max = hi + pad, vmax = Math.max(...rows.map((r) => r.volume));
+  const x = (i) => (i / (rows.length - 1)) * plotW, y = (p) => priceH - ((p - min) / (max - min)) * priceH;
+  const path = rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(r.price).toFixed(1)}`).join("");
+  let svg = "";
+  for (let k = 0; k <= 3; k++) {
+    const p = min + ((max - min) * (k + .5)) / 4, py = y(p);
+    svg += `<line x1="0" x2="${plotW}" y1="${py}" y2="${py}" stroke="var(--grid)"/><text x="${plotW + 8}" y="${py + 4}">${p.toFixed(3)}</text>`;
+  }
+  svg += `<path d="${path}L${plotW} ${priceH}L0 ${priceH}Z" fill="var(--series)" opacity=".1"/>`;
+  svg += `<path d="${path}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const volTop = priceH + gap, barW = Math.max(1, plotW / rows.length - 2);
+  svg += `<text x="0" y="${volTop - 6}">Volume</text>`;
+  rows.forEach((r, i) => {
+    const h = (r.volume / vmax) * volH, bx = Math.min(plotW - barW, Math.max(0, x(i) - barW / 2));
+    svg += `<rect x="${bx}" y="${volTop + volH - h}" width="${barW}" height="${h}" rx="${Math.min(2, barW / 2)}" fill="var(--series)" opacity="${state.hover === i ? 1 : .45}"/>`;
+  });
+  const marks = W < 480 ? 3 : 5;
+  for (let k = 0; k < marks; k++) {
+    const i = Math.round((k / (marks - 1)) * (rows.length - 1));
+    svg += `<text x="${x(i)}" y="${H - 5}" text-anchor="${k === 0 ? "start" : k === marks - 1 ? "end" : "middle"}">${timeLabel(rows[i].t)}</text>`;
+  }
+  const at = state.hover ?? rows.length - 1;
+  if (state.hover !== null) svg += `<line x1="${x(at)}" x2="${x(at)}" y1="0" y2="${volTop + volH}" stroke="var(--muted)"/>`;
+  svg += `<circle cx="${x(at)}" cy="${y(rows[at].price)}" r="4.5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>`;
+  $("plot").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  $("plot").setAttribute("height", H);
+  $("plot").innerHTML = svg;
+  const tip = $("tip");
+  tip.hidden = state.hover === null;
+  if (state.hover !== null) {
+    tip.innerHTML = `<b>${fmt(rows[at].price, 4)} DUSD</b>${timeLabel(rows[at].t)} UTC · volume ${fmt(rows[at].volume, 0)}`;
+    tip.style.left = `${Math.min(Math.max(0, x(at) + 10), W - tip.offsetWidth)}px`;
+  }
+}
+
+function drawSummary() {
+  const rows = series[state.range], last = rows.at(-1).price, move = (last / rows[0].price - 1) * 100;
+  $("price").textContent = fmt(state.dusd / state.demo, 4);
+  $("change").textContent = `${move >= 0 ? "▲ +" : "▼ "}${fmt(move)}%`;
+  $("change").className = move >= 0 ? "up" : "down";
+  $("rangeName").textContent = RANGES[state.range].name;
+  $("volume").textContent = fmt(rows.reduce((s, r) => s + r.volume, 0), 0);
+  $("pool").textContent = fmt(state.dusd * 2, 0);
+  $("dataTable").innerHTML = `<table><thead><tr><th>Time, UTC</th><th class="num">Price</th><th class="num">Volume</th></tr></thead><tbody>${
+    rows.slice(-12).reverse().map((r) => `<tr><td>${timeLabel(r.t)}</td><td class="num">${fmt(r.price, 4)}</td><td class="num">${fmt(r.volume, 0)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function quote() {
+  const buy = state.side === "buy", payToken = buy ? "DUSD" : "DEMO", getToken = buy ? "DEMO" : "DUSD";
+  const poolIn = buy ? state.dusd : state.demo, poolOut = buy ? state.demo : state.dusd;
+  const raw = $("pay").value.trim(), amount = /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : 0;
+  const net = amount * (1 - FEE), out = (poolOut * net) / (poolIn + net), max = poolIn * MAX_SHARE;
+  return { payToken, getToken, amount, out, max, impact: (net / (poolIn + net)) * 100 };
+}
+
+function drawQuote() {
+  const q = quote(), valid = q.amount > 0;
+  $("payToken").textContent = q.payToken; $("getToken").textContent = q.getToken;
+  $("receive").textContent = valid ? fmt(q.out, 4) : "0";
+  $("impact").textContent = valid ? `${fmt(q.impact)}%` : "–";
+  $("fee").textContent = valid ? `${fmt(q.amount * FEE, 4)} ${q.payToken}` : "–";
+  $("minimum").textContent = valid ? `${fmt(q.out * (1 - SLIPPAGE), 4)} ${q.getToken}` : "–";
+  $("limit").textContent = `${fmt(q.max)} ${q.payToken}`;
+  $("balance").textContent = state.balance ? `· balance ${fmt(state.balance[q.payToken])} ${q.payToken}` : "";
+  if (state.busy) return;
+  const button = $("action");
+  let label = `${state.side === "buy" ? "Buy" : "Sell"} DEMO`, refusal = "";
+  if (!state.connected) label = "Connect wallet";
+  else if (!state.balance) label = "Get test tokens";
+  else if (!valid) refusal = "Enter an amount.";
+  else if (q.amount > q.max) refusal = `Too large: one trade may use at most ${fmt(q.max)} ${q.payToken}.`;
+  else if (q.amount > state.balance[q.payToken]) refusal = `Not enough ${q.payToken} in your wallet.`;
+  button.textContent = label;
+  button.disabled = refusal !== "";
+  say(refusal, "bad");
+}
+function say(text, kind) { $("message").textContent = text; $("message").className = text ? `message ${kind}` : "message"; }
+
+const tradeRow = (t) => `<tr><td>${t.time}</td><td><span class="side ${t.side}"><i>${t.side === "buy" ? "▲" : "▼"}</i>${t.side === "buy" ? "Buy" : "Sell"}</span></td>
+  <td class="num">${fmt(t.size)}</td><td class="num">${fmt(t.price, 4)}</td><td>${t.who}</td><td class="wide">${t.tx}</td></tr>`;
+const BOT = '<span class="tag">Demo bot</span>';
+$("trades").innerHTML = [["14:59:41", "buy", 118.4, 2.0431, BOT, "0x9f2c…41ab"], ["14:58:02", "sell", 64.2, 2.0407, BOT, "0x17d0…c9e2"],
+  ["14:55:37", "buy", 402.9, 2.0416, "0x4be1…07d3", "0xa83e…5f10"], ["14:53:10", "buy", 71.0, 2.0333, BOT, "0x2c4a…be77"],
+  ["14:49:55", "sell", 150.5, 2.0319, BOT, "0x6ad9…1c04"]].map(([time, side, size, price, who, tx]) => tradeRow({ time, side, size, price, who, tx })).join("");
+$("events").innerHTML = [["14:59:41", "Trade", "Bought 118.40 DEMO", "0x9f2c…41ab"], ["14:58:02", "Trade", "Sold 64.20 DEMO", "0x17d0…c9e2"],
+  ["13:20:15", "Tokens claimed", "10,000 DUSD and 500 DEMO", "0x51b7…9a2d"], ["09:00:04", "Trading resumed", "By the owner", "0xe204…7fb1"],
+  ["08:55:48", "Trading paused", "By the owner, planned check", "0x03ac…d518"], ["08:40:12", "Limit changed", "Largest trade 3% to 2%", "0xbb91…264e"]]
+  .map(([time, event, detail, tx]) => `<tr><td>${time}</td><td>${event}</td><td>${detail}</td><td class="wide">${tx}</td></tr>`).join("");
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function act() {
+  const button = $("action");
+  if (!state.connected) { connect(); return; }
+  if (!state.balance) { state.balance = { ...CLAIM }; drawQuote(); say("Test tokens received (sample).", "good"); return; }
+  const q = quote(), buy = state.side === "buy";
+  state.busy = true; button.disabled = true;
+  button.textContent = "Confirm in your wallet…"; say("", "");
+  await pause(900);
+  button.textContent = "Waiting for the network…";
+  await pause(1300);
+  state.balance[q.payToken] -= q.amount; state.balance[q.getToken] += q.out;
+  if (buy) { state.dusd += q.amount; state.demo -= q.out; } else { state.demo += q.amount; state.dusd -= q.out; }
+  const price = state.dusd / state.demo;
+  for (const rows of Object.values(series)) rows.at(-1).price = price;
+  $("trades").insertAdjacentHTML("afterbegin", tradeRow({ time: "15:00:00", side: state.side, size: buy ? q.out : q.amount, price, who: '<span class="tag">You</span>', tx: "sample" }));
+  state.busy = false;
+  drawSummary(); drawChart(); drawQuote();
+  say(`Trade confirmed (sample): received ${fmt(q.out, 4)} ${q.getToken}.`, "good");
+}
+function connect() { state.connected = true; $("wallet").textContent = "0x7a3F…91cB"; drawQuote(); }
+
+function press(attribute, value) {
+  document.querySelectorAll(`[data-${attribute}]`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[attribute] === value)));
+}
+document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
+  state.range = b.dataset.range; state.hover = null; press("range", state.range); drawSummary(); drawChart(); }));
+document.querySelectorAll("[data-side]").forEach((b) => b.addEventListener("click", () => {
+  state.side = b.dataset.side; press("side", state.side); $("pay").value = state.side === "buy" ? "250" : "100"; drawQuote(); }));
+function show(page) {
+  document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== page; });
+  document.querySelectorAll("[data-page]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.page === page)));
+  if (page === "trade") drawChart();
+}
+document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => { location.hash = b.dataset.page; }));
+addEventListener("hashchange", () => show(["activity", "proof"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "trade"));
+$("pay").addEventListener("input", drawQuote);
+$("action").addEventListener("click", act);
+$("wallet").addEventListener("click", connect);
+$("chart").addEventListener("pointermove", (e) => {
+  const n = series[state.range].length, left = e.currentTarget.getBoundingClientRect().left, plotW = e.currentTarget.clientWidth - 52;
+  state.hover = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - left) / plotW) * (n - 1)))); drawChart(); });
+$("chart").addEventListener("pointerleave", () => { state.hover = null; drawChart(); });
+$("chart").addEventListener("keydown", (e) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!step) return;
+  e.preventDefault(); const n = series[state.range].length;
+  state.hover = Math.max(0, Math.min(n - 1, (state.hover ?? n - 1) + step)); drawChart(); });
+$("chart").addEventListener("blur", () => { state.hover = null; drawChart(); });
+addEventListener("resize", drawChart);
+
+drawSummary(); drawQuote();
+show(["activity", "proof"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "trade");
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# Only releases at least two weeks old are installed, indirect ones too (minutes).
+minimumReleaseAge: 20160
